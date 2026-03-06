@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamický futuristický kalendář</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #0f0f1a;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            position: relative;
+            width: 1920px;
+            height: 850px;
+            background: rgba(15, 25, 50, 0.8);
+            border-radius: 20px;
+            border: 1px solid rgba(100, 100, 255, 0.2);
+            box-shadow: 0 0 30px rgba(50, 100, 255, 0.2);
+            overflow: hidden;
+            z-index: 1;
+            backdrop-filter: blur(10px);
+        }
+
+        .background-animation {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.8;
+        }
+
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #5050ff, #50c8ff);
+            filter: blur(20px);
+            animation: float 8s infinite ease-in-out;
+        }
+
+        .circle:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            top: -150px;
+            left: -150px;
+            animation-delay: 0s;
+        }
+
+        .circle:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            bottom: -100px;
+            right: -100px;
+            background: linear-gradient(45deg, #ff5050, #ff50c8);
+            animation-delay: 2s;
+        }
+
+        .circle:nth-child(3) {
+            width: 150px;
+            height: 150px;
+            top: 50%;
+            left: 70%;
+            background: linear-gradient(45deg, #50ff50, #c8ff50);
+            animation-delay: 4s;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translate(0, 0);
+            }
+            25% {
+                transform: translate(50px, 50px);
+            }
+            50% {
+                transform: translate(20px, -20px);
+            }
+            75% {
+                transform: translate(-30px, 30px);
+            }
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+            background: linear-gradient(45deg, #5050ff, #50c8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 10px rgba(80, 80, 255, 0.5);
+        }
+
+        .date-display {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .time-display {
+            font-size: 3rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #50c8ff, #5050ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .calendar {
+            padding: 0 20px 20px;
+        }
+
+        .month-navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .month-year {
+            font-size: 1.5rem;
+            letter-spacing: 1px;
+            color: #fff;
+        }
+
+        .nav-btn {
+            background: rgba(80, 80, 255, 0.2);
+            border: none;
+            color: #fff;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(80, 80, 255, 0.4);
+            transform: scale(1.1);
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .weekday {
+            padding: 10px;
+            font-weight: bold;
+            color: #50c8ff;
+            letter-spacing: 1px;
+        }
+
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .day {
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(30, 40, 80, 0.5);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .day:hover {
+            background: rgba(80, 80, 255, 0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .day.inactive {
+            color: #555;
+            background: rgba(30, 40, 80, 0.2);
+        }
+
+        .day.today {
+            background: rgba(80, 80, 255, 0.4);
+            color: #fff;
+            font-weight: bold;
+            border: 1px solid rgba(80, 200, 255, 0.6);
+            box-shadow: 0 0 15px rgba(80, 80, 255, 0.4);
+        }
+
+        .day.selected {
+            background: linear-gradient(45deg, #5050ff, #50c8ff);
+            color: #fff;
+            font-weight: bold;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .day::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            bottom: 0;
+            left: 0;
+            background: linear-gradient(90deg, transparent, #50c8ff, transparent);
+            transform: translateX(-100%);
+            transition: all 0.5s ease;
+        }
+
+        .day:hover::before {
+            transform: translateX(100%);
+        }
+
+        .event-indicator {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: #ff5050;
+            border-radius: 50%;
+            bottom: 5px;
+        }
+
+        .events-panel {
+            margin-top: 20px;
+            background: rgba(40, 50, 100, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .events-panel h3 {
+            margin-bottom: 10px;
+            color: #50c8ff;
+        }
+
+        .event {
+            padding: 5px 10px;
+            margin-bottom: 5px;
+            background: rgba(60, 70, 120, 0.5);
+            border-radius: 8px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loader {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0f0f1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            animation: fadeOut 1s ease 1s forwards;
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; visibility: hidden; }
+        }
+
+        .loader-circle {
+            width: 80px;
+            height: 80px;
+            border: 5px solid rgba(80, 80, 255, 0.3);
+            border-top: 5px solid #5050ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 40, 80, 0.3);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(80, 80, 255, 0.5);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(80, 80, 255, 0.8);
+        }
+
+        /* Responsive design */
+        @media (max-width: 850px) {
+            .container {
+                width: 95%;
+                height: auto;
+                min-height: 560px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .time-display {
+                font-size: 2.5rem;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .day {
+                height: 40px;
+                font-size: 0.9rem;
+            }
+
+            .weekday {
+                font-size: 0.8rem;
+                padding: 5px;
+            }
+
+            .days {
+                gap: 5px;
+            }
+
+            .month-year {
+                font-size: 1.2rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .time-display {
+                font-size: 2rem;
+            }
+        }
+        #fullscreen-toggle {
+    background: rgba(255, 255, 255, 0.1);*/
+    border: none;
+    border-radius: 50px;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: 1.4rem; /* Větší písmo pro snadnější ovládání */
+    font-weight: 600;
+    padding: 12px 20px;
+    transition: background 0.3s, box-shadow 0.3s, transform 0.2s; /* Zlepšení přechodových efektů */
+    display: flex;
+    align-items: center;
+    justify-content: center; /* Středování obsahu */
+    backdrop-filter: blur(5px);
+    user-select: none; /* Zabrání označení textu */
+     z-index: 2; /* Zajišťuje, že titulky a ovládání času budou nad pozadím */
+}
+
+/* Efekt po najetí myši */
+#fullscreen-toggle:hover {
+    background: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(33, 150, 243, 0.3);
+}
+
+/* Efekt při aktivaci */
+#fullscreen-toggle.active {
+    background-color: red; /* Zelená barva při aktivaci (full screen mode) */
+    color: #fff;
+}
+    range{   
+        background: #fff;
+        
+        
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="loader">
+        <div class="loader-circle"></div>
+    </div>
+
+    <div class="container">
+        <div class="background-animation">
+            <div class="circle"></div>
+            <div class="circle"></div>
+            <div class="circle"></div>
+            
+        </div>
+
+        <div class="header">
+            <h1>FUTURISTICKÝ KALENDÁŘ</h1>
+             
+            <div class="date-display" id="date-display"></div>
+            <div class="time-display" id="time-display"></div>
+           
+        </div>
+
+        <div class="calendar">
+            <div class="month-navigation">
+                <button class="nav-btn" id="prev-month">⟨</button>
+                <div class="month-year" id="month-year"></div>
+                <button class="nav-btn" id="next-month">⟩</button>
+                <button id="fullscreen-toggle">⛶</button>
+            </div>
+
+            <div class="weekdays">
+                <div class="weekday">PO</div>
+                <div class="weekday">ÚT</div>
+                <div class="weekday">ST</div>
+                <div class="weekday">ČT</div>
+                <div class="weekday">PÁ</div>
+                <div class="weekday">SO</div>
+                <div class="weekday">NE</div>
+            </div>
+       
+           <div class="days" id="days-grid"></div>
+
+            <div class="events-panel">
+                <h3>Události</h3>
+                <div id="events-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const daysGrid = document.getElementById('days-grid');
+            const monthYearDisplay = document.getElementById('month-year');
+            const prevMonthBtn = document.getElementById('prev-month');
+            const nextMonthBtn = document.getElementById('next-month');
+            const dateDisplay = document.getElementById('date-display');
+            const timeDisplay = document.getElementById('time-display');
+            const eventsList = document.getElementById('events-list');
+
+            // Ukázkové události
+            const events = {
+                '2025-03-20': ['Schůzka v 14:00', 'Odevzdání projektu'],
+                '2025-03-22': ['Narozeniny Petra'],
+                '2025-03-25': ['Prezentace', 'Lékař v 10:00'],
+                '2025-04-01': ['Apríl', 'Firemní večírek']
+            };
+
+            let currentDate = new Date();
+            let selectedDate = new Date(currentDate);
+            let currentMonth = currentDate.getMonth();
+            let currentYear = currentDate.getFullYear();
+
+            const monthNames = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
+            const dayNames = ['Neděle', 'Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota'];
+
+            // Inicializace kalendáře
+            updateCalendar();
+            updateDateTimeDisplay();
+
+            // Aktualizace času každou sekundu
+            setInterval(updateDateTimeDisplay, 1000);
+
+            // Event listeners pro navigační tlačítka
+            prevMonthBtn.addEventListener('click', () => {
+                currentMonth--;
+                if (currentMonth < 0) {
+                    currentMonth = 11;
+                    currentYear--;
+                }
+                updateCalendar();
+            });
+
+            nextMonthBtn.addEventListener('click', () => {
+                currentMonth++;
+                if (currentMonth > 11) {
+                    currentMonth = 0;
+                    currentYear++;
+                }
+                updateCalendar();
+            });
+
+            // Funkce pro aktualizaci kalendáře
+            function updateCalendar() {
+                daysGrid.innerHTML = '';
+                monthYearDisplay.textContent = `${monthNames[currentMonth]} ${currentYear}`;
+
+                // Získání prvního dne měsíce a počtu dnů v měsíci
+                const firstDayOfMonth = new Date(currentYear, currentMonth, 1);
+                const lastDayOfMonth = new Date(currentYear, currentMonth + 1, 0);
+                const daysInMonth = lastDayOfMonth.getDate();
+                
+                // Získání dne v týdnu pro první den měsíce (0 = neděle, 1 = pondělí, ...)
+                let firstDayWeekday = firstDayOfMonth.getDay();
+                // Převod ze systému 0 = neděle na 0 = pondělí
+                firstDayWeekday = firstDayWeekday === 0 ? 6 : firstDayWeekday - 1;
+
+                // Přidání dnů z předchozího měsíce
+                const prevMonthLastDay = new Date(currentYear, currentMonth, 0).getDate();
+                for (let i = firstDayWeekday - 1; i >= 0; i--) {
+                    const dayEl = createDayElement(prevMonthLastDay - i, true);
+                    daysGrid.appendChild(dayEl);
+                }
+
+                // Přidání dnů aktuálního měsíce
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const dayEl = createDayElement(i, false);
+                    
+                    // Kontrola, zda je to dnešní den
+                    if (i === currentDate.getDate() && 
+                        currentMonth === currentDate.getMonth() && 
+                        currentYear === currentDate.getFullYear()) {
+                        dayEl.classList.add('today');
+                    }
+                    
+                    // Kontrola, zda je to vybraný den
+                    if (i === selectedDate.getDate() && 
+                        currentMonth === selectedDate.getMonth() && 
+                        currentYear === selectedDate.getFullYear()) {
+                        dayEl.classList.add('selected');
+                    }
+                    
+                    // Kontrola, zda má den události
+                    const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                    if (events[dateStr]) {
+                        const indicator = document.createElement('div');
+                        indicator.classList.add('event-indicator');
+                        dayEl.appendChild(indicator);
+                    }
+                    
+                    daysGrid.appendChild(dayEl);
+                }
+
+                // Výpočet počtu buněk k doplnění
+                const totalCells = 42; // 6 řádků po 7 dnech
+                const remainingCells = totalCells - (firstDayWeekday + daysInMonth);
+                
+                // Přidání dnů z následujícího měsíce
+                for (let i = 1; i <= remainingCells; i++) {
+                    const dayEl = createDayElement(i, true);
+                    daysGrid.appendChild(dayEl);
+                }
+                
+                // Aktualizace panelu událostí
+                updateEventsPanel();
+            }
+
+            // Funkce pro vytvoření elementu dne
+            function createDayElement(day, isInactive) {
+                const dayEl = document.createElement('div');
+                dayEl.classList.add('day');
+                dayEl.textContent = day;
+                
+                if (isInactive) {
+                    dayEl.classList.add('inactive');
+                } else {
+                    dayEl.addEventListener('click', () => {
+                        // Odstranění třídy 'selected' ze všech dnů
+                        document.querySelectorAll('.day.selected').forEach(el => {
+                            el.classList.remove('selected');
+                        });
+                        
+                        // Přidání třídy 'selected' vybranému dni
+                        dayEl.classList.add('selected');
+                        
+                        // Aktualizace vybraného data
+                        selectedDate = new Date(currentYear, currentMonth, day);
+                        
+                        // Aktualizace panelu událostí
+                        updateEventsPanel();
+                    });
+                }
+                
+                return dayEl;
+            }
+
+            // Funkce pro aktualizaci panelu událostí
+            function updateEventsPanel() {
+                eventsList.innerHTML = '';
+                
+                const dateStr = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
+                
+                if (events[dateStr]) {
+                    events[dateStr].forEach(eventText => {
+                        const eventEl = document.createElement('div');
+                        eventEl.classList.add('event');
+                        eventEl.textContent = eventText;
+                        eventsList.appendChild(eventEl);
+                    });
+                } else {
+                    const noEventEl = document.createElement('div');
+                    noEventEl.classList.add('event');
+                    noEventEl.textContent = 'Žádné události';
+                    eventsList.appendChild(noEventEl);
+                }
+            }
+
+            // Funkce pro aktualizaci zobrazení data a času
+            function updateDateTimeDisplay() {
+                const now = new Date();
+                
+                // Aktualizace datumu
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                dateDisplay.textContent = now.toLocaleDateString('cs-CZ', options);
+                
+                // Aktualizace času
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                const seconds = String(now.getSeconds()).padStart(2, '0');
+                timeDisplay.textContent = `${hours}:${minutes}:${seconds}`;
+                
+                // Aktualizace "dnešního" dne, pokud se změnil den
+                if (now.getDate() !== currentDate.getDate() || 
+                    now.getMonth() !== currentDate.getMonth() || 
+                    now.getFullYear() !== currentDate.getFullYear()) {
+                    currentDate = new Date(now);
+                    updateCalendar();
+                }
+            }
+        });
+         // Inicializace tlačítka
+console.log("Inicializace tlačítka pro fullscreen.");
+const fullscreenToggle = document.getElementById("fullscreen-toggle");
+
+// Funkce pro aktualizaci stylu tlačítka podle fullscreen stavu
+function updateFullscreenButton() {
+  if (document.fullscreenElement) {
+    fullscreenToggle.classList.add("active");
+    fullscreenToggle.textContent = "⛶ ";
+    console.log("Přecházím na celou obrazovku.");
+  } else {
+    fullscreenToggle.classList.remove("active");
+    fullscreenToggle.textContent = "⛶ ";
+    console.log("Odcházím z celé obrazovky.");
+  }
+}
+
+// Event listener na tlačítko fullscreen
+fullscreenToggle.addEventListener("click", () => {
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+  } else {
+    document.documentElement.requestFullscreen().catch(err => {
+      console.error("Fullscreen request failed: ", err);
+    });
+  }
+});
+
+// Event listener pro detekci změny fullscreen režimu
+document.addEventListener("fullscreenchange", updateFullscreenButton);
+    </script>
+</body>
+</html>
